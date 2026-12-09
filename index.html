@@ -85,7 +85,7 @@ if(!stationParam){
 const qr=document.createElement("div");qr.className="qr-wrap";
 const targetUrl=baseUrl+"?station="+st.id;
 const img=document.createElement("img");
-img.src="https://"+"quickchart.io"+"/qr?size=200&text="+encodeURIComponent(targetUrl);
+img.src = "https://googleapis.com" + encodeURIComponent(targetUrl);
 img.alt=st.name;
 qr.appendChild(img);
 const lbl=document.createElement("div");lbl.className="qr-link";lbl.textContent=targetUrl;qr.appendChild(lbl);
