@@ -16,7 +16,7 @@ header p{color:var(--muted);font-size:.95rem}
 .station.england{--accent:var(--england)}.station.wales{--accent:var(--wales)}.station.scotland{--accent:var(--scotland)}.station.ni{--accent:var(--ni)}
 .station h2{font-size:1.3rem;margin-bottom:12px}
 .qr-wrap{display:flex;flex-direction:column;align-items:center;margin:12px 0;background:#fff;padding:14px;border-radius:12px;border:1px dashed #ccd4de}
-.qr-wrap img,.qr-wrap canvas{width:170px;height:170px;display:block}
+.qr-wrap img{width:170px;height:170px;display:block}
 .qr-link{font-size:.75rem;color:var(--muted);margin-top:8px;word-break:break-all;text-align:center}
 .question-block{margin-bottom:18px}.question{font-weight:600;margin-bottom:10px;font-size:1rem}
 .options{display:flex;flex-direction:column;gap:8px}
@@ -39,6 +39,7 @@ header p{color:var(--muted);font-size:.95rem}
 <div id="resultBanner" class="result-banner"><h2 id="resultTitle"></h2><p id="resultText"></p></div>
 <main class="stations" id="stations"></main>
 <section class="scoreboard"><h2>🏆 Scoreboard</h2><div class="progress"><div class="progress-bar" id="progressBar"></div></div><div>Score: <strong id="score">0</strong> / <span id="total">0</span></div><button class="btn" id="resetBtn" type="button">🔄 Reset</button></section>
+
 <script>
 const allData=Array.of(
 {id:"en",name:"England",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",css:"england",q:Array.of(
@@ -84,10 +85,9 @@ const h2=document.createElement("h2");h2.textContent=st.flag+" "+st.name;card.ap
 if(!stationParam){
 const qr=document.createElement("div");qr.className="qr-wrap";
 const targetUrl=baseUrl+"?station="+st.id;
-const qrBox=document.createElement("div");
-qr.appendChild(qrBox);
-if(typeof QRCode!=="undefined"){
-new QRCode(qrBox,{text:targetUrl,width:170,height:170,colorDark:"#1c2430",colorLight:"#ffffff"});
+if(typeof qrcode==="function"){
+const q=qrcode(0,"M");q.addData(targetUrl);q.make();
+const img=document.createElement("img");img.src=q.createDataURL(6,2);img.alt=st.name;qr.appendChild(img);
 }
 const lbl=document.createElement("div");lbl.className="qr-link";lbl.textContent=targetUrl;qr.appendChild(lbl);
 card.appendChild(qr);
@@ -115,12 +115,12 @@ upd();
 
 document.getElementById("resetBtn").onclick=()=>{ans={};render();};
 
-// Динамически подгружаем проверенную библиотеку QRCode, чтобы чат не обрезал ссылку
 const s=document.createElement("script");
-s.src=["https://","https://cloudflare.com","/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"].join("");
+s.src="https:"+"//cdn.jsdelivr."+"net/npm/qrcode-generator@1.4.4/qrcode.min.js";
 s.onload=render;
 s.onerror=render;
 document.head.appendChild(s);
 </script>
 </body>
 </html>
+
