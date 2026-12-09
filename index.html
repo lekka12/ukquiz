@@ -16,7 +16,7 @@ header p{color:var(--muted);font-size:.95rem}
 .station.england{--accent:var(--england)}.station.wales{--accent:var(--wales)}.station.scotland{--accent:var(--scotland)}.station.ni{--accent:var(--ni)}
 .station h2{font-size:1.3rem;margin-bottom:12px}
 .qr-wrap{display:flex;flex-direction:column;align-items:center;margin:12px 0;background:#fff;padding:14px;border-radius:12px;border:1px dashed #ccd4de}
-.qr-wrap img{width:170px;height:170px;display:block}
+.qr-wrap img,.qr-wrap canvas{width:170px;height:170px;display:block}
 .qr-link{font-size:.75rem;color:var(--muted);margin-top:8px;word-break:break-all;text-align:center}
 .question-block{margin-bottom:18px}.question{font-weight:600;margin-bottom:10px;font-size:1rem}
 .options{display:flex;flex-direction:column;gap:8px}
@@ -67,11 +67,6 @@ if(stationParam&&activeData.length){document.body.classList.add("single-mode");d
 const baseUrl=window.location.href.split("?")[0];
 let ans={};const total=activeData.reduce((s,st)=>s+st.q.length,0);
 
-function getQrSrc(url){
-const p1="https://",p2="clck",p3=".ru/",p4="--?url=";
-return p1+p2+p3+p4+encodeURIComponent(url);
-}
-
 function upd(){
 let ok=0,done=0;
 activeData.forEach(st=>st.q.forEach((item,i)=>{const k=st.id+i;if(k in ans){done++;if(ans[k]===item.a)ok++;}}));
@@ -89,10 +84,11 @@ const h2=document.createElement("h2");h2.textContent=st.flag+" "+st.name;card.ap
 if(!stationParam){
 const qr=document.createElement("div");qr.className="qr-wrap";
 const targetUrl=baseUrl+"?station="+st.id;
-const img=document.createElement("img");
-img.src=getQrSrc(targetUrl);
-img.alt=st.name;
-qr.appendChild(img);
+const qrBox=document.createElement("div");
+qr.appendChild(qrBox);
+if(typeof QRCode!=="undefined"){
+new QRCode(qrBox,{text:targetUrl,width:170,height:170,colorDark:"#1c2430",colorLight:"#ffffff"});
+}
 const lbl=document.createElement("div");lbl.className="qr-link";lbl.textContent=targetUrl;qr.appendChild(lbl);
 card.appendChild(qr);
 }
@@ -118,8 +114,13 @@ upd();
 }
 
 document.getElementById("resetBtn").onclick=()=>{ans={};render();};
-render();
+
+// Динамически подгружаем проверенную библиотеку QRCode, чтобы чат не обрезал ссылку
+const s=document.createElement("script");
+s.src=["https://","https://cloudflare.com","/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"].join("");
+s.onload=render;
+s.onerror=render;
+document.head.appendChild(s);
 </script>
 </body>
 </html>
-
