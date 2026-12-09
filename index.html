@@ -11,16 +11,13 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 header{text-align:center;margin-bottom:20px}
 header h1{font-size:1.6rem;margin-bottom:6px}
 header p{color:var(--muted);font-size:.95rem}
-.setup-bar{max-width:800px;margin:0 auto 20px;background:#fff;padding:14px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.setup-bar input{flex:1;min-width:220px;padding:8px 12px;border:2px solid #ccd4de;border-radius:8px;font-size:.95rem}
-.setup-bar button{padding:8px 16px;background:var(--scotland);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer}
 .stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1200px;margin:0 auto 24px}
 .station{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.06);border-top:6px solid var(--accent)}
 .station.england{--accent:var(--england)}.station.wales{--accent:var(--wales)}.station.scotland{--accent:var(--scotland)}.station.ni{--accent:var(--ni)}
 .station h2{font-size:1.3rem;margin-bottom:12px}
-.qr-wrap{display:flex;flex-direction:column;align-items:center;margin:12px 0;background:#fff;padding:12px;border-radius:12px;border:1px dashed #ccd4de}
-.qr-wrap canvas{width:160px;height:160px;image-rendering:pixelated}
-.qr-link{font-size:.75rem;color:var(--muted);margin-top:6px;word-break:break-all;text-align:center}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;margin:12px 0;background:#fff;padding:14px;border-radius:12px;border:1px dashed #ccd4de}
+.qr-wrap img,.qr-wrap canvas{width:170px;height:170px;display:block}
+.qr-link{font-size:.75rem;color:var(--muted);margin-top:8px;word-break:break-all;text-align:center}
 .question-block{margin-bottom:18px}.question{font-weight:600;margin-bottom:10px;font-size:1rem}
 .options{display:flex;flex-direction:column;gap:8px}
 .options button{text-align:left;padding:12px 14px;border:2px solid #e1e7ef;background:#fff;border-radius:10px;cursor:pointer;font-size:1rem}
@@ -33,58 +30,16 @@ header p{color:var(--muted);font-size:.95rem}
 .btn{padding:10px 24px;border:2px solid var(--scotland);border-radius:8px;background:transparent;color:var(--scotland);font-weight:600;cursor:pointer;margin-top:10px}
 .result-banner{display:none;max-width:600px;margin:0 auto 20px;background:linear-gradient(135deg,#005EB8,#C8102E);color:#fff;padding:20px;border-radius:16px;text-align:center}
 .result-banner.show{display:block}
-.single-mode .qr-wrap,.single-mode .setup-bar{display:none}
+.single-mode .qr-wrap{display:none}
 .single-mode .stations{max-width:540px;grid-template-columns:1fr}
 </style>
 </head>
 <body>
 <header><h1>🇬🇧 UK Quiz</h1><p id="subTitle">Four Nations Challenge</p></header>
-<div class="setup-bar" id="setupBar">
-  <input type="url" id="siteUrl" placeholder="Вставьте ссылку на этот сайт (например https://github.io)">
-  <button type="button" id="applyUrlBtn">Обновить QR-коды</button>
-</div>
 <div id="resultBanner" class="result-banner"><h2 id="resultTitle"></h2><p id="resultText"></p></div>
 <main class="stations" id="stations"></main>
 <section class="scoreboard"><h2>🏆 Scoreboard</h2><div class="progress"><div class="progress-bar" id="progressBar"></div></div><div>Score: <strong id="score">0</strong> / <span id="total">0</span></div><button class="btn" id="resetBtn" type="button">🔄 Reset</button></section>
 <script>
-function renderQR(box,text){
-const N=29,m=Array.from({length:N},()=>Array(N).fill(null));
-const finder=(r,c)=>{for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)m[rr][cc]=(dr>=0&&dr<=6&&dc>=0&&dc<=6&&(dr===0||dr===6||dc===0||dc===6||(dr>=2&&dr<=4&&dc>=2&&dc<=4)))?1:0;}};
-finder(0,0);finder(0,22);finder(22,0);
-for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)m[22+dr][22+dc]=(Math.abs(dr)===2||Math.abs(dc)===2||(dr===0&&dc===0))?1:0;
-for(let i=8;i<=20;i++)m[6][i]=m[i][6]=i%2===0?1:0;
-m[21][8]=1;
-const bytes=new TextEncoder().encode(text.slice(0,53));
-const bits=Array.of(0,1,0,0);
-for(let i=7;i>=0;i--)bits.push((bytes.length>>i)&1);
-for(const b of bytes)for(let i=7;i>=0;i--)bits.push((b>>i)&1);
-while(bits.length<440)bits.push(0);
-const cw=new Array();
-for(let i=0;i<440;i+=8){let v=0;for(let j=0;j<8;j++)v=(v<<1)|bits[i+j];cw.push(v);}
-const pads=Array.of(0xEC,0x11);
-for(let i=bytes.length+2;i<55;i++)cw[i]=pads[(i-bytes.length)%2];
-const exp=new Uint8Array(512),log=new Uint8Array(256);let x=1;
-for(let i=0;i<255;i++){exp[i]=x;log[x]=i;x=(x<<1)^(x&128?0x11d:0);}
-for(let i=255;i<512;i++)exp[i]=exp[i-255];
-const mul=(a,b)=>(a&&b)?exp[log[a]+log[b]]:0;
-const gen=Array.of(1,216,194,159,111,199,94,95,113,157,193,174,148,131,150,247);
-const rem=new Uint8Array(15);
-for(const c of cw){const f=c^rem[0];for(let i=0;i<14;i++)rem[i]=rem[i+1]^mul(gen[i+1],f);rem[14]=mul(gen[15],f);}
-const all=cw.concat(Array.from(rem));
-const stream=new Array();
-for(const b of all)for(let i=7;i>=0;i--)stream.push((b>>i)&1);
-const fmt="111011111000100";
-const c1="8,0 8,1 8,2 8,3 8,4 8,5 8,7 8,8 7,8 5,8 4,8 3,8 2,8 1,8 0,8".split(" ").map(p=>p.split(",").map(Number));
-const c2="28,8 27,8 26,8 25,8 24,8 23,8 22,8 8,21 8,22 8,23 8,24 8,25 8,26 8,27 8,28".split(" ").map(p=>p.split(",").map(Number));
-for(let i=0;i<15;i++)m[c1[i][0]][c1[i][1]]=m[c2[i][0]][c2[i][1]]=+fmt[i];
-let bi=0,up=true;
-for(let col=N-1;col>0;col-=2){if(col===6)col--;for(let i=0;i<N;i++){const r=up?N-1-i:i;for(let dc=0;dc<2;dc++){const c=col-dc;if(m[r][c]===null){const bit=bi<stream.length?stream[bi++]:0;m[r][c]=bit^((r+c)%2===0?1:0);}}}up=!up;}
-const cv=document.createElement("canvas");cv.width=cv.height=(N+4)*5;
-const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle="#000";
-for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(m[r][c])ctx.fillRect((c+2)*5,(r+2)*5,5,5);
-box.appendChild(cv);
-}
-
 const allData=Array.of(
 {id:"en",name:"England",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",css:"england",q:Array.of(
 {t:"What is the capital of England?",o:Array.of("Manchester","London","Birmingham","Liverpool"),a:1},
@@ -109,10 +64,9 @@ const stationParam=params.get("station");
 const activeData=stationParam?allData.filter(s=>s.id===stationParam):allData;
 if(stationParam&&activeData.length){document.body.classList.add("single-mode");document.getElementById("subTitle").textContent="Station: "+activeData[0].name;}
 
-let baseUrl=window.location.href.split("?")[0];
-document.getElementById("siteUrl").value=baseUrl.startsWith("http")?baseUrl:"";
-
+const baseUrl=window.location.href.split("?")[0];
 let ans={};const total=activeData.reduce((s,st)=>s+st.q.length,0);
+
 function upd(){
 let ok=0,done=0;
 activeData.forEach(st=>st.q.forEach((item,i)=>{const k=st.id+i;if(k in ans){done++;if(ans[k]===item.a)ok++;}}));
@@ -124,14 +78,16 @@ if(done===total){b.classList.add("show");document.getElementById("resultTitle").
 
 function render(){
 const box=document.getElementById("stations");box.textContent="";
-const cleanBase=(document.getElementById("siteUrl").value.trim()||baseUrl).replace(/\/$/,"");
 activeData.forEach(st=>{
 const card=document.createElement("article");card.className="station "+st.css;
 const h2=document.createElement("h2");h2.textContent=st.flag+" "+st.name;card.appendChild(h2);
 if(!stationParam){
 const qr=document.createElement("div");qr.className="qr-wrap";
-const targetUrl=cleanBase+"?station="+st.id;
-renderQR(qr,targetUrl);
+const targetUrl=baseUrl+"?station="+st.id;
+const img=document.createElement("img");
+img.src="https://"+"quickchart.io"+"/qr?size=200&text="+encodeURIComponent(targetUrl);
+img.alt=st.name;
+qr.appendChild(img);
 const lbl=document.createElement("div");lbl.className="qr-link";lbl.textContent=targetUrl;qr.appendChild(lbl);
 card.appendChild(qr);
 }
@@ -156,7 +112,6 @@ box.appendChild(card);
 upd();
 }
 
-document.getElementById("applyUrlBtn").onclick=render;
 document.getElementById("resetBtn").onclick=()=>{ans={};render();};
 render();
 </script>
